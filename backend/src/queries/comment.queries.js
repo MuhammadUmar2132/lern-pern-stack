@@ -1,32 +1,49 @@
-import db from '../config/db.js';
+import prisma from '../config/prisma.js';
 
 export const getByPostId = async (postId) => {
-  const { rows } = await db.query('SELECT * FROM comments WHERE post_id = $1 ORDER BY created_at DESC', [postId]);
-  return rows;
+  return await prisma.comment.findMany({
+    where: { post_id: parseInt(postId, 10) },
+    orderBy: { created_at: 'desc' },
+  });
 };
 
 export const getById = async (id) => {
-  const { rows } = await db.query('SELECT * FROM comments WHERE id = $1', [id]);
-  return rows[0];
+  return await prisma.comment.findUnique({
+    where: { id: parseInt(id, 10) },
+  });
 };
 
 export const create = async (postId, userId, message) => {
-  const { rows } = await db.query(
-    'INSERT INTO comments (post_id, user_id, message) VALUES ($1, $2, $3) RETURNING *',
-    [postId, userId, message]
-  );
-  return rows[0];
+  return await prisma.comment.create({
+    data: {
+      post_id: parseInt(postId, 10),
+      user_id: parseInt(userId, 10),
+      message,
+    },
+  });
 };
 
 export const update = async (id, message) => {
-  const { rows } = await db.query(
-    'UPDATE comments SET message = $1 WHERE id = $2 RETURNING *',
-    [message, id]
-  );
-  return rows[0];
+  try {
+    return await prisma.comment.update({
+      where: { id: parseInt(id, 10) },
+      data: { message },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
 
 export const remove = async (id) => {
-  const { rows } = await db.query('DELETE FROM comments WHERE id = $1 RETURNING *', [id]);
-  return rows[0];
+  try {
+    return await prisma.comment.delete({
+      where: { id: parseInt(id, 10) },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
+
+export default { getByPostId, getById, create, update, remove };

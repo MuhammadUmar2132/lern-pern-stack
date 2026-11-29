@@ -1,32 +1,52 @@
-import db from '../config/db.js';
+import prisma from '../config/prisma.js';
 
 export const getAll = async () => {
-  const { rows } = await db.query('SELECT * FROM items ORDER BY created_at DESC');
-  return rows;
+  return await prisma.item.findMany({
+    orderBy: { created_at: 'desc' },
+  });
 };
 
 export const getById = async (id) => {
-  const { rows } = await db.query('SELECT * FROM items WHERE id = $1', [id]);
-  return rows[0];
+  return await prisma.item.findUnique({
+    where: { id: parseInt(id, 10) },
+  });
 };
 
 export const create = async (title, description, imageUrl) => {
-  const { rows } = await db.query(
-    'INSERT INTO items (title, description, image_url) VALUES ($1, $2, $3) RETURNING *',
-    [title, description, imageUrl]
-  );
-  return rows[0];
+  return await prisma.item.create({
+    data: {
+      title,
+      description: description || null,
+      image_url: imageUrl || null,
+    },
+  });
 };
 
 export const update = async (id, title, description, imageUrl) => {
-  const { rows } = await db.query(
-    'UPDATE items SET title = $1, description = $2, image_url = $3, updated_at = NOW() WHERE id = $4 RETURNING *',
-    [title, description, imageUrl, id]
-  );
-  return rows[0];
+  try {
+    return await prisma.item.update({
+      where: { id: parseInt(id, 10) },
+      data: {
+        title,
+        description: description !== undefined ? description : undefined,
+        image_url: imageUrl !== undefined ? imageUrl : undefined,
+      },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
 
 export const remove = async (id) => {
-  const { rows } = await db.query('DELETE FROM items WHERE id = $1 RETURNING *', [id]);
-  return rows[0];
+  try {
+    return await prisma.item.delete({
+      where: { id: parseInt(id, 10) },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
+
+export default { getAll, getById, create, update, remove };

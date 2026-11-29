@@ -1,37 +1,60 @@
-import db from '../config/db.js';
+import prisma from '../config/prisma.js';
 
 export const getAll = async () => {
-  const { rows } = await db.query('SELECT * FROM posts ORDER BY created_at DESC');
-  return rows;
+  return await prisma.post.findMany({
+    orderBy: { created_at: 'desc' },
+  });
 };
 
 export const getById = async (id) => {
-  const { rows } = await db.query('SELECT * FROM posts WHERE id = $1', [id]);
-  return rows[0];
+  return await prisma.post.findUnique({
+    where: { id: parseInt(id, 10) },
+  });
 };
 
 export const getByUserId = async (userId) => {
-  const { rows } = await db.query('SELECT * FROM posts WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
-  return rows;
+  return await prisma.post.findMany({
+    where: { user_id: parseInt(userId, 10) },
+    orderBy: { created_at: 'desc' },
+  });
 };
 
 export const create = async (userId, title, content, imageUrl) => {
-  const { rows } = await db.query(
-    'INSERT INTO posts (user_id, title, content, image_url) VALUES ($1, $2, $3, $4) RETURNING *',
-    [userId, title, content, imageUrl]
-  );
-  return rows[0];
+  return await prisma.post.create({
+    data: {
+      user_id: parseInt(userId, 10),
+      title,
+      content: content || null,
+      image_url: imageUrl || null,
+    },
+  });
 };
 
 export const update = async (id, title, content, imageUrl) => {
-  const { rows } = await db.query(
-    'UPDATE posts SET title = $1, content = $2, image_url = $3 WHERE id = $4 RETURNING *',
-    [title, content, imageUrl, id]
-  );
-  return rows[0];
+  try {
+    return await prisma.post.update({
+      where: { id: parseInt(id, 10) },
+      data: {
+        title,
+        content: content !== undefined ? content : undefined,
+        image_url: imageUrl !== undefined ? imageUrl : undefined,
+      },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
 
 export const remove = async (id) => {
-  const { rows } = await db.query('DELETE FROM posts WHERE id = $1 RETURNING *', [id]);
-  return rows[0];
+  try {
+    return await prisma.post.delete({
+      where: { id: parseInt(id, 10) },
+    });
+  } catch (err) {
+    if (err.code === 'P2025') return null;
+    throw err;
+  }
 };
+
+export default { getAll, getById, getByUserId, create, update, remove };
